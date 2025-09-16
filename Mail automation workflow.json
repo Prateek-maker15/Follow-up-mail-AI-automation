@@ -1,0 +1,385 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1lwldwSpBD1NWLgFrqVk5hfzNxUsX3XQLSDXHhEWTWH4",
+          "mode": "list",
+          "cachedResultName": "Lead nurture",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lwldwSpBD1NWLgFrqVk5hfzNxUsX3XQLSDXHhEWTWH4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1lwldwSpBD1NWLgFrqVk5hfzNxUsX3XQLSDXHhEWTWH4/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -528,
+        64
+      ],
+      "id": "1b60e177-ba5d-428e-85d2-cabd93b4285e",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "JdWcsPUFelwZ3CwI",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI assistant for lead qualification. Your task is to score a lead's intent and interest from their message from data mentioned below on a scale of 1 to 10. Only provide the score as a numerical value. {{ $json['Name '] }}{{ $json['Call -1'] }}{{ $json['call - 2'] }}{{ $json['call -3'] }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -304,
+        64
+      ],
+      "id": "ff93a618-274b-440a-9b42-4c705c6f7f2c",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -232,
+        288
+      ],
+      "id": "ab2b96cc-a0c8-438d-8bfd-589be7f3e6af",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "sY9n4u6AeaP9xgAF",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "60e833ab-6e94-4495-8fca-c1bd2e7a8b29",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        48,
+        64
+      ],
+      "id": "5c07a7ef-64b8-4bb9-b72b-950a92445f6d",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        344,
+        -16
+      ],
+      "id": "174b1522-f522-4d04-a3d3-e025b7e08553",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "sY9n4u6AeaP9xgAF",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a personalized mail based on the call data we had for {{ $json.text }}.by refering their name, email and call data from {{ $('Google Sheets Trigger').item.json['Name '] }}{{ $('Google Sheets Trigger').item.json.email }}{{ $('Google Sheets Trigger').item.json['Call -1'] }}{{ $('Google Sheets Trigger').item.json['call - 2'] }}{{ $('Google Sheets Trigger').item.json['call -3'] }}.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        272,
+        -240
+      ],
+      "id": "013d0d65-2554-46e8-864b-f7902dd76e8b",
+      "name": "Basic LLM Chain1",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Google Sheets Trigger').item.json.email }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        848,
+        -136
+      ],
+      "id": "f6935cc4-13cd-4c1c-a54a-7ce7f87106f3",
+      "name": "Send a message",
+      "webhookId": "50044d3e-eb89-42ee-ae42-dede5cb57308",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0LcONvj7jRTHyQwE",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert sales representative crafting a follow-up email for a prospect who showed lukewarm interest {{ $json.text }} . Your goal is to re-engage them by referencing specific details from your call, providing subtle additional value, and offering a low-friction next step. Your tone should be polite, helpful, and not pushy.\nPlease check the call data {{ $('Google Sheets Trigger').item.json['Name '] }}{{ $('Google Sheets Trigger').item.json.email }}{{ $('Google Sheets Trigger').item.json['Call -1'] }}{{ $('Google Sheets Trigger').item.json['call - 2'] }}{{ $('Google Sheets Trigger').item.json['call -3'] }}.\nFollow these instructions for your output:\n1. Extract key information: Identify the prospect's name,any specific concerns they mentioned, and the potential value proposition discussed.\n2. Generate a JSON object: Return your response as a JSON object with two keys: `subject` and `body`.\n3. Opening: Briefly thank them for their time and reference the specific date of the call.\n4. Call to Action: Propose a simple, no-pressure next step, such as asking for a quick availability check or offering to connect again in a month\nThe output must be sub",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        272,
+        264
+      ],
+      "id": "0e86788a-90ec-4e75-a664-db71432b5b39",
+      "name": "Basic LLM Chain2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        344,
+        488
+      ],
+      "id": "a658477f-2c14-4f65-98da-77a67c526c34",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "sY9n4u6AeaP9xgAF",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Google Sheets Trigger').item.json.email }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        848,
+        264
+      ],
+      "id": "f628fc31-0727-4213-9135-767478c54336",
+      "name": "Send a message1",
+      "webhookId": "5a401de1-1566-4c7f-aba4-11c5da9d7eef",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0LcONvj7jRTHyQwE",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Function node: extracts JSON (even if inside ```json ... ``` or escaped) and returns subject & body\nreturn items.map(item => {\n  const txt = item.json.text || \"\";\n  let jsonObj = null;\n\n  // 1) If there's a ```json ... ``` block, extract it\n  const mCode = txt.match(/```(?:json)?\\s*([\\s\\S]*?)\\s*```/i);\n  let candidate = mCode ? mCode[1] : txt;\n\n  // Helper to try parse with fallback unescape\n  function tryParse(s){\n    try {\n      return JSON.parse(s);\n    } catch(e) {\n      // attempt to unescape common escaping (\\\" and \\n)\n      try {\n        const un = s.replace(/\\\\\"/g, '\"').replace(/\\\\n/g, '\\n').replace(/\\\\r/g,'\\r');\n        return JSON.parse(un);\n      } catch(e2) {\n        return null;\n      }\n    }\n  }\n\n  jsonObj = tryParse(candidate);\n\n  // 2) If still null, try to find first {...} block and parse it\n  if (!jsonObj) {\n    const m = candidate.match(/(\\{[\\s\\S]*\\})/);\n    if (m) {\n      jsonObj = tryParse(m[1]);\n    }\n  }\n\n  // 3) Final fallback: try parse the whole text (in case the text is raw JSON)\n  if (!jsonObj) {\n    jsonObj = tryParse(txt);\n  }\n\n  // Prepare outputs (empty strings if not found)\n  const subject = jsonObj && jsonObj.subject ? jsonObj.subject : \"\";\n  const body = jsonObj && jsonObj.body ? jsonObj.body : \"\";\n\n  // add parsed flag + original for debugging\n  return {\n    json: {\n      ...item.json,\n      subject,\n      body,\n      _parsed_json_found: !!jsonObj\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        264
+      ],
+      "id": "c27d18e0-d19c-493d-9b82-240e74ff0bb1",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst updatedItems = items.map((item) => {\n  const [subject, ...body] = item.json.text.split(\"\\n\");\n  return {\n    subject,\n    body: body.join(\"\\n\"),\n  };\n});\nreturn updatedItems;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        -136
+      ],
+      "id": "4280705c-396f-4251-87a0-d3a38dad2e0c",
+      "name": "Code in JavaScript1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Basic LLM Chain2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "cbf94152-d01c-4215-9cde-420a0d6f65c2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ac4d18253e5d515611ac1c1be364fdd426d7e6fa0280d83013286617b54709b1"
+  },
+  "id": "AKBNgV4xl7yddHzV",
+  "tags": []
+}
